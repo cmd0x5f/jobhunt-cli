@@ -1,0 +1,52 @@
+{
+  "_note": "Example master CV for a fictional person. /setup builds your own as profile/cv.json. This file and profile/work-log.md are the ONLY fact sources for tailored CVs: nothing outside them ever gets claimed. Empty strings are left out of the rendered CV.",
+  "name": "Alex Rivera",
+  "headline": "Frontend Engineer · React & TypeScript",
+  "location": "Quezon City, Philippines · Open to remote or hybrid",
+  "contact": {
+    "email": "alex.rivera@example.com",
+    "phone": "+63 900 000 0000",
+    "linkedin": "linkedin.com/in/alex-rivera-example",
+    "github": ""
+  },
+  "summary": "Frontend engineer with 4 years building React and TypeScript web apps for an e-commerce marketplace. I ship checkout and seller-dashboard features end to end, maintain our shared component library, and care about fast, accessible interfaces.",
+  "experience": [
+    {
+      "role": "Frontend Engineer",
+      "company": "Example Marketplace Inc.",
+      "note": "E-commerce",
+      "location": "Taguig City",
+      "dates": "Mar 2022 - Present",
+      "bullets": [
+        "Built checkout and seller-dashboard features in React and TypeScript used by 20,000+ sellers.",
+        "Maintain the shared component library (40+ components) used by 5 product teams, with Storybook docs.",
+        "Cut the seller dashboard's initial load time from 4.1 s to 1.8 s by code-splitting routes and lazy-loading charts.",
+        "Wrote Playwright end-to-end tests for the checkout flow and added them to GitHub Actions."
+      ]
+    },
+    {
+      "role": "Junior Web Developer",
+      "company": "Example Agency",
+      "note": "",
+      "location": "Makati City",
+      "dates": "Jun 2020 - Feb 2022",
+      "bullets": [
+        "Built responsive marketing sites for 15 clients with Next.js and Tailwind CSS.",
+        "Integrated headless CMS content (Contentful) and form handling."
+      ]
+    }
+  ],
+  "skills": [
+    { "label": "Frontend", "items": "React, TypeScript, JavaScript, Next.js, HTML, CSS, Tailwind CSS" },
+    { "label": "Testing", "items": "Playwright, Jest, React Testing Library" },
+    { "label": "Tooling", "items": "Vite, Storybook, GitHub Actions, Git" }
+  ],
+  "education": [
+    {
+      "degree": "BS Information Technology",
+      "school": "Example State University",
+      "dates": "2016 - 2020",
+      "note": ""
+    }
+  ]
+}
