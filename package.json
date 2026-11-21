@@ -1,0 +1,28 @@
+{
+  "name": "jobhunt-cli",
+  "version": "0.1.0",
+  "description": "A job search that runs on your machine: scrapes the boards that block bots through your own logged-in browser (opencli), scores the leads against your profile, and tailors a CV and cover letter for the best ones, every morning.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.18"
+  },
+  "bin": {
+    "jobhunt": "src/cli.mjs"
+  },
+  "scripts": {
+    "scrape": "node src/cli.mjs scrape",
+    "render": "node src/cli.mjs render",
+    "sheet": "node src/cli.mjs sheet",
+    "check": "node src/cli.mjs check",
+    "dashboard": "node src/cli.mjs dashboard",
+    "doctor": "node src/cli.mjs doctor",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "docx": "^9.5.1",
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.2",
+    "yaml": "^2.8.1"
+  }
+}

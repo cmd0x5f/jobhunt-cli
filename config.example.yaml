@@ -1,0 +1,78 @@
+# jobhunt-cli configuration.
+# Copy this file to config.yaml (gitignored, it is yours) and edit it, or run /setup in Claude Code,
+# which writes it for you from a short interview.
+
+# IANA time zone. Daily file names, "posted N days ago" and the seen-list use it.
+timezone: Asia/Manila
+
+# Only postings this many days old or newer are kept.
+max_age_days: 3
+
+# Job descriptions are cut to this length so a day's leads stay readable for Claude.
+description_chars: 3500
+
+# What you are looking for. Claude uses this when it shortlists and scores the day's postings.
+search:
+  roles: [Frontend Developer, React Developer, Frontend Engineer]
+  location: Metro Manila, Philippines
+  # Preference order. Roles with other setups are still considered, just scored lower.
+  setups: [remote, hybrid, onsite]
+  # Remote roles must hire from here (skip "US only" and similar).
+  remote_country: Philippines
+  # Postings whose title or location matches one of these (case-insensitive regular expressions)
+  # are dropped before Claude reads them, which saves time and tokens. When in doubt, leave it out.
+  exclude_title: ['\b(principal|staff|director|head of)\b', '\b(java|\.net|php|golang|android|ios)\b developer']
+  exclude_location: []
+
+# Job boards. Each one runs through your own Chrome via opencli, so you must be signed in to the
+# boards that need it (LinkedIn, Upwork). Turn a board off with enabled: false.
+sources:
+  jobstreet:
+    enabled: true
+    site: ph          # ph, my, sg or id (ph.jobstreet.com, my.jobstreet.com, ...)
+    keywords: [frontend developer, react developer, frontend engineer, typescript, next.js]
+  kalibrr:
+    enabled: true
+    country: Philippines
+    keywords: [frontend, react, typescript]
+  indeed:
+    enabled: true
+    site: ph          # the country subdomain: ph.indeed.com, uk.indeed.com, ... ("www" for the US)
+    location: Philippines
+    keywords: [frontend developer, react developer]
+  linkedin:
+    enabled: true
+    location: Philippines
+    keywords: [frontend developer, react developer]
+  upwork:
+    enabled: false    # freelance / part-time gigs; needs an Upwork login in Chrome
+    keywords: [react, next.js]
+
+# The Match % rubric Claude applies to every lead. Weights must add up to 100.
+scoring:
+  weights: { stack: 40, seniority: 20, domain: 15, setup: 15, salary: 10 }
+  # Domains that count as a good fit for you (they earn the "domain" points).
+  domains: [fintech, payments, design systems, internal tools, developer tooling]
+  # What a fair salary looks like for you, in your currency. Postings at or above it earn the salary points.
+  salary_target: 80000 PHP per month
+  currency: PHP
+
+# How many leads end up in the daily spreadsheet.
+leads:
+  min: 10
+  max: 20
+  upwork_max: 5
+
+# Tailored documents for the best leads.
+documents:
+  min_match: 70          # leads at or above this Match % get a tailored CV
+  review_top: 8          # at most this many get a fresh-context reviewer pass (the rest get one pass)
+  cover_letters: true    # job-board leads also get a one-page cover letter
+  upwork_proposals: true # Upwork leads get a short proposal instead of a cover letter
+  page_size: A4          # A4 or Letter
+
+# Where finished files go. Point this at a synced folder to read them on your phone, e.g.
+#   macOS iCloud Drive:  ~/Library/Mobile Documents/com~apple~CloudDocs/Job Hunt
+#   Google Drive (desktop app): ~/Google Drive/My Drive/Job Hunt
+delivery:
+  folder: data/output

@@ -1,0 +1,10 @@
+node_modules/
+
+# Your personal data. Never commit these: they hold your CV, contact details and job search history.
+/config.yaml
+/profile/
+/data/
+
+# OS / editor noise
+.DS_Store
+*.log
