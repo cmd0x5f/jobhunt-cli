@@ -17,7 +17,7 @@
     "check": "node src/cli.mjs check",
     "dashboard": "node src/cli.mjs dashboard",
     "doctor": "node src/cli.mjs doctor",
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node --test"
   },
   "dependencies": {
     "docx": "^9.5.1",

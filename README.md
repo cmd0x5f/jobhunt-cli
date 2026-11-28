@@ -1,5 +1,7 @@
 # jobhunt-cli
 
+[![CI](https://github.com/cmd0x5f/jobhunt-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/cmd0x5f/jobhunt-cli/actions/workflows/ci.yml)
+
 **A job search that runs on your machine, every morning.** It reads job boards through *your own* logged-in
 Chrome, shortlists and scores the fresh postings against your profile, writes a tailored CV and cover letter
 for the best ones, and drops a spreadsheet (and a dashboard) in a folder you can open on your phone.
@@ -64,7 +66,12 @@ every morning. Check everything any time with `node src/cli.mjs doctor`.
 | `/track [<company> <status>]` | Record applied / interview / offer / rejected, or list what's open and who to follow up |
 
 The same engine is a plain CLI (`node src/cli.mjs <command>`): `doctor`, `scrape [--only <board>]`,
-`mark-seen`, `lead <url>`, `render`, `sheet`, `check`, `preview`, `track`, `dashboard`.
+`mark-seen`, `lead <url>`, `render`, `sheet`, `check`, `preview`, `track`, `dashboard`. `node src/cli.mjs help`
+lists them with their options, and `node src/cli.mjs <command> --help` shows one.
+
+Postings you've been shown are remembered until they go `seen_days` (default 90) without appearing, so the seen-list stays
+small. The same job on several boards is merged into one lead (its other links kept in `alsoOn`), but a company
+hiring the same title in two different cities stays two leads.
 
 ## Job boards
 
@@ -112,6 +119,10 @@ back. To stop permission prompts in unattended runs, you can allow the project's
 ```bash
 npm test        # node:test, no browser needed
 ```
+
+Tests cover the config checks, dates, dedupe and seen-list, every board's row → job mapping (with fixtures shaped
+like each board's data), the Word / spreadsheet output and ATS checks, the tracker, the dashboard and the CLI.
+CI runs them on Linux, macOS and Windows with Node 20.18 and 22.
 
 `src/sources/` (one file per board), `src/render/` (Word, spreadsheet, ATS checks), `src/dashboard/`,
 `.claude/` (commands, the `tailor` skill and the `cv-reviewer` agent). Contributions welcome, especially new
