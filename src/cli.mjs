@@ -24,7 +24,7 @@ const has = (cmd) => which(cmd) != null;
 export const USAGE = {
   doctor: ['', 'check that everything the daily run needs is in place'],
   scrape: ['[--only <board>] [--include-seen]', 'collect fresh postings → data/leads/raw-YYYY-MM-DD.json'],
-  'mark-seen': ['<raw.json>', "don't report these postings again (forgets ones older than seen_days)"],
+  'mark-seen': ['<raw.json>', "don't report these postings again (forgets ones unseen for seen_days)"],
   lead: ['<url|key>', 'print one scraped posting (for /apply)'],
   render: ['<documents.json> [--out <dir>]', 'write tailored CVs, cover letters and proposals as .docx'],
   sheet: ['<scored.json> [--out <file.xlsx>]', "write the day's leads spreadsheet"],
