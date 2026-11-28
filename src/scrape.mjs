@@ -53,20 +53,24 @@ export function dedupe(jobs) {
   return [...byKey.values()].flat();
 }
 
-/** Drops already-reported postings and those matching search.exclude_title / exclude_location. */
+/**
+ * Drops already-reported postings and those matching search.exclude_title / exclude_location. `seenAgain`
+ * lists the already-reported keys that turned up again, so mark-seen can refresh them.
+ */
 export function filter(jobs, config, seen = {}, { includeSeen = false } = {}) {
   const titleRes = (config.search?.exclude_title ?? []).map((r) => new RegExp(r, 'i'));
   const locationRes = (config.search?.exclude_location ?? []).map((r) => new RegExp(r, 'i'));
   const counts = { skippedSeen: 0, skippedByFilter: 0 };
+  const seenAgain = [];
   const kept = jobs.filter((j) => {
-    if (!includeSeen && seen[j.key]) { counts.skippedSeen++; return false; }
+    if (!includeSeen && seen[j.key]) { counts.skippedSeen++; seenAgain.push(j.key); return false; }
     if (titleRes.some((r) => r.test(j.title ?? '')) || locationRes.some((r) => r.test(j.location ?? ''))) {
       counts.skippedByFilter++;
       return false;
     }
     return true;
   });
-  return { kept, counts };
+  return { kept, counts, seenAgain };
 }
 
 const loadSeen = (file = paths.seen) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
@@ -98,7 +102,7 @@ export function scrape(config, { only = null, includeSeen = false } = {}) {
   }
 
   const deduped = dedupe(all);
-  const { kept: jobs, counts } = filter(deduped, config, loadSeen(), { includeSeen });
+  const { kept: jobs, counts, seenAgain } = filter(deduped, config, loadSeen(), { includeSeen });
 
   for (const [key, cfg] of enabled) {
     const source = SOURCES[key];
@@ -112,7 +116,7 @@ export function scrape(config, { only = null, includeSeen = false } = {}) {
 
   mkdirSync(paths.leads, { recursive: true });
   const outFile = join(paths.leads, `raw-${localDate(tz)}${only ? `-${only.toLowerCase()}` : ''}.json`);
-  writeFileSync(outFile, JSON.stringify({ runAt: new Date().toISOString(), maxAgeDays, sources, counts: { scraped: deduped.length, ...counts }, jobs }, null, 2));
+  writeFileSync(outFile, JSON.stringify({ runAt: new Date().toISOString(), maxAgeDays, sources, counts: { scraped: deduped.length, ...counts }, seenAgain, jobs }, null, 2));
   console.error(JSON.stringify({ sources, counts: { scraped: deduped.length, ...counts }, kept: jobs.length }));
   return outFile;
 }
@@ -137,11 +141,14 @@ export function updateSeen(seen, jobs, today, keepDays = 90) {
   return { marked, pruned, total: Object.keys(seen).length };
 }
 
-/** Records every job's key in `file` as already reported, so later runs skip it. */
+/**
+ * Records every job's key in `file` as already reported, so later runs skip it, and refreshes the date of
+ * already-reported postings that turned up again (`seenAgain`), so a long-running posting is never forgotten.
+ */
 export function markSeen(file, config, seenFile = paths.seen) {
-  const { jobs = [] } = JSON.parse(readFileSync(file, 'utf8'));
+  const { jobs = [], seenAgain = [] } = JSON.parse(readFileSync(file, 'utf8'));
   const seen = loadSeen(seenFile);
-  const counts = updateSeen(seen, jobs, localDate(config.timezone), seenDays(config));
+  const counts = updateSeen(seen, [...jobs, ...seenAgain.map((key) => ({ key }))], localDate(config.timezone), seenDays(config));
   mkdirSync(dirname(seenFile), { recursive: true });
   writeFileSync(seenFile, JSON.stringify(seen, null, 2));
   return counts;

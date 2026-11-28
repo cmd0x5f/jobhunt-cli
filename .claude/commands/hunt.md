@@ -25,7 +25,7 @@ earlier days.
 
 A board failure is normal. If one fails, retry just that board once:
 `node src/cli.mjs scrape --only <board>`. That writes `raw-YYYY-MM-DD-<board>.json`; merge its jobs into the
-day's main file (dedupe by `key`) before continuing. If it fails again, carry on without it and say so.
+day's main file (dedupe by `key`), and append its `seenAgain` keys to the main file's `seenAgain`, before continuing. If it fails again, carry on without it and say so.
 
 ## 3. Shortlist
 

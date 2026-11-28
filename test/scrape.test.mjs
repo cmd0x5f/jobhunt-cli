@@ -3,7 +3,10 @@ import { test } from 'node:test';
 import { parseJson } from '../src/browser.mjs';
 import { validate } from '../src/config.mjs';
 import { ageDays, localDate } from '../src/dates.mjs';
-import { dedupe, filter, sameLocation, updateSeen } from '../src/scrape.mjs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { dedupe, filter, markSeen, sameLocation, updateSeen } from '../src/scrape.mjs';
 
 test('ageDays reads relative and ISO dates in the configured time zone', () => {
   const now = new Date('2026-11-21T02:00:00Z'); // 10:00 in Manila, still Nov 20 in New York
@@ -86,4 +89,28 @@ test('filter drops seen postings and excluded titles/locations', () => {
 test('parseJson ignores the update notice opencli prints after the result', () => {
   assert.deepEqual(parseJson('[\n {"a": 1}\n]\n\n  Update available: v1.8.8 → v2.0.2\n  Run: npm install -g x'), [{ a: 1 }]);
   assert.deepEqual(parseJson('{"ok":true}'), { ok: true });
+});
+
+test('filter reports already-seen postings that turned up again', () => {
+  const { kept, seenAgain } = filter([{ key: 'a', title: 'x' }, { key: 'b', title: 'y' }], {}, { a: '2026-11-01' });
+  assert.deepEqual(kept.map((j) => j.key), ['b']);
+  assert.deepEqual(seenAgain, ['a']);
+  assert.deepEqual(filter([{ key: 'a', title: 'x' }], {}, { a: '2026-11-01' }, { includeSeen: true }).seenAgain, []);
+});
+
+test('mark-seen keeps a long-running posting remembered while it keeps turning up', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'jobhunt-seen-'));
+  try {
+    const daysAgo = (n) => localDate('UTC', new Date(Date.now() - n * 86_400_000));
+    const seenFile = join(dir, 'seen.json');
+    writeFileSync(seenFile, JSON.stringify({ live: daysAgo(100), gone: daysAgo(100) }));
+    const raw = join(dir, 'raw.json');
+    writeFileSync(raw, JSON.stringify({ seenAgain: ['live'], jobs: [{ key: 'new' }] }));
+    assert.deepEqual(markSeen(raw, { timezone: 'UTC', seen_days: 90 }, seenFile), { marked: 1, pruned: 1, total: 2 });
+    const seen = JSON.parse(readFileSync(seenFile, 'utf8'));
+    assert.deepEqual(Object.keys(seen).sort(), ['live', 'new']);
+    assert.equal(seen.live, localDate('UTC'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
