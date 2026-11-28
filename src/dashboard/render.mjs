@@ -1,3 +1,5 @@
+import { STATUSES } from '../track.mjs';
+
 // Renders the dashboard model as one self-contained HTML file: no scripts from the internet, works offline,
 // light and dark mode, readable on a phone. Posting text is third-party data, so every value is escaped and
 // only http(s) links are kept.
@@ -55,7 +57,7 @@ function leadsTable(model) {
 }
 
 function pipeline(model) {
-  const order = ['drafted', 'applied', 'screening', 'interview', 'offer', 'accepted', 'rejected', 'withdrawn', 'ghosted'];
+  const order = STATUSES;
   const max = Math.max(1, ...order.map((s) => model.pipeline[s] ?? 0));
   const rows = order.filter((s) => model.pipeline[s] || ['drafted', 'applied', 'interview', 'offer'].includes(s)).map((s) => `
     <div class="pipe-row"><span class="pipe-label">${s}</span><span class="pipe-track"><span class="pipe-bar status-${s}" style="width:${(100 * (model.pipeline[s] ?? 0)) / max}%"></span></span><span class="num">${model.pipeline[s] ?? 0}</span></div>`).join('');

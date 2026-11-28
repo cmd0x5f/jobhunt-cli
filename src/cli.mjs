@@ -3,7 +3,7 @@
 // `jobhunt help` (or `jobhunt <command> --help`) prints the usage below.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, outputDir, paths } from './config.mjs';
@@ -191,7 +191,7 @@ async function main() {
 }
 
 // Run only when executed directly, so tests can import USAGE and helpText.
-if (process.argv[1] && fileURLToPath(import.meta.url) === (await import('node:fs')).realpathSync(process.argv[1])) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   try {
     await main();
   } catch (e) {
