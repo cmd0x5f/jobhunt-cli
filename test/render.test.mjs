@@ -65,3 +65,11 @@ test('spreadsheet is sorted by match with links and a notes sheet', async () => 
 test('safeName makes names that work on every OS', () => {
   assert.equal(safeName('Acme Corp. / Frontend: "Dev" <React>?'), 'Acme Corp. - Frontend- -Dev- -React-');
 });
+
+test('Upwork CVs must carry the name but no contact details', () => {
+  const head = `${profile.name}\nQuezon City\nSUMMARY\nx\nEXPERIENCE\nDev   2016 - 2017\nSKILLS\nx\nEDUCATION\ny`;
+  assert.equal(checkCv(head, profile, [], { upwork: true }).ok, true);
+  const leaked = checkCv(`${head}\n${profile.contact.email} · linkedin.com/in/alex-rivera-example`, profile, [], { upwork: true });
+  assert.equal(leaked.ok, false);
+  assert.deepEqual(leaked.contact_leaked, [profile.contact.email, profile.contact.linkedin]);
+});

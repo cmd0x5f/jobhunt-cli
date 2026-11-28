@@ -47,7 +47,8 @@ Pick 10-16 key terms (the posting's exact words) for the ATS check in step 5.
 `"kind": "proposal"`, `"salutation": "Hi,"`, no subject, `"closing": "Thanks,"`. 120-220 words. The first
 sentence restates the client's problem in their terms (clients see only the first two lines). Then 2-3 proof
 bullets, a short plan, and one or two specific questions. Name real gaps briefly. **Never include the user's
-email, phone, links or any off-platform contact.**
+email, phone, links or any off-platform contact.** The Upwork CV attached alongside it must not either: set every `contact`
+field to an empty string for Upwork leads (name and location stay).
 
 **Writing style** (both documents): first person, active voice, warm but direct. No em-dashes. No cliches
 ("passionate", "leverage", "hit the ground running", "team player") and no hedging ("I think I could").
@@ -71,7 +72,8 @@ claim. Use Part B with judgment.
 2. Add the posting's entry to the day's `data/leads/documents-YYYY-MM-DD.json`
    (`{"cvs":[{"filename":"<Company> - <Position>","cv":{...},"cover":{...}}]}`) and render:
    `node src/cli.mjs render data/leads/documents-YYYY-MM-DD.json`. It prints the written paths.
-3. ATS check: `node src/cli.mjs check "<cv.docx>" --terms <terms from step 1>` must report `"ok": true` (name,
+3. ATS check: `node src/cli.mjs check "<cv.docx>" --terms <terms from step 1>` (add `--upwork` for Upwork CVs,
+   which then must contain no contact details) must report `"ok": true` (name,
    email and phone as text, sections in order, ASCII date ranges). A missing term the sources support is a miss:
    fix it and re-render. One they don't support is a real gap. Letters: `check --cover "<letter.docx>"`;
    proposals: `check --proposal "<proposal.docx>"`. Both must be `"ok": true`.

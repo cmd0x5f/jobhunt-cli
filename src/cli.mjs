@@ -28,7 +28,7 @@ export const USAGE = {
   lead: ['<url|key>', 'print one scraped posting (for /apply)'],
   render: ['<documents.json> [--out <dir>]', 'write tailored CVs, cover letters and proposals as .docx'],
   sheet: ['<scored.json> [--out <file.xlsx>]', "write the day's leads spreadsheet"],
-  check: ['<cv.docx> [--terms <term>...] | --cover <letter.docx> | --proposal <proposal.docx>', 'ATS and format checks; exits 1 when a hard check fails'],
+  check: ['<cv.docx> [--upwork] [--terms <term>...] | --cover <letter.docx> | --proposal <proposal.docx>', 'ATS and format checks; exits 1 when a hard check fails'],
   preview: ['<file.docx> --out <dir>', 'render page 1 as an image for the one-page check'],
   track: ['<url|key|company> <status> [--company --position --url --source --match --note] | --list', 'record or list applications (data/applications.json)'],
   dashboard: ['', 'write data/dashboard.html (and a copy in the delivery folder)'],
@@ -88,8 +88,8 @@ const commands = {
     let result;
     if (args[0] === '--cover') result = checkCover(await docxText(args[1]), profile);
     else if (args[0] === '--proposal') result = checkProposal(await docxText(args[1]), profile);
-    else if (args[0]) result = checkCv(await docxText(args[0]), profile, args.includes('--terms') ? args.slice(args.indexOf('--terms') + 1) : []);
-    else throw new Error('Usage: jobhunt check <cv.docx> [--terms ...] | --cover <letter.docx> | --proposal <proposal.docx>');
+    else if (args[0]) result = checkCv(await docxText(args[0]), profile, args.includes('--terms') ? args.slice(args.indexOf('--terms') + 1) : [], { upwork: args.includes('--upwork') });
+    else throw new Error('Usage: jobhunt check <cv.docx> [--upwork] [--terms ...] | --cover <letter.docx> | --proposal <proposal.docx>');
     console.log(JSON.stringify(result));
     if (!result.ok) process.exitCode = 1;
   },

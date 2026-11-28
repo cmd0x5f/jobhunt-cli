@@ -1,7 +1,8 @@
 // ATS-style checks on a rendered Word file, modelled on ai-job-search's tools/verify_pdf.py.
 // Reads the document's own text (what an applicant-tracking system parses), so it works on any OS.
 //
-//   CV:       name, email and phone as literal text; sections in reading order; no Unicode dash next
+//   CV:       name, email and phone as literal text (Upwork CVs: name only, and NO contact details);
+//             sections in reading order; no Unicode dash next
 //             to a year (Workday-style parsers silently drop those dates); coverage of the posting's terms.
 //   Cover:    name, email and phone as text; 200-350 words; no em-dashes.
 //   Proposal: NO email or phone (Upwork bans contact details before a contract); 100-250 words; no em-dashes.
@@ -30,22 +31,26 @@ export async function docxText(file) {
 const fold = (s) => s.normalize('NFC').toLowerCase().replace(new RegExp(`[${UNICODE_DASH}]`, 'g'), '-').replace(/[‘’]/g, "'").replace(/\s+/g, ' ');
 const missingIdentity = (text, profile) => [profile.name, profile.contact?.email, profile.contact?.phone].filter((v) => v && !text.includes(v));
 
-export function checkCv(text, profile, terms = []) {
+export function checkCv(text, profile, terms = [], { upwork = false } = {}) {
   const lines = text.split('\n').map((l) => l.trim());
   const positions = SECTIONS.map((h) => lines.indexOf(h));
   const folded = fold(text);
   const found = terms.filter((t) => folded.includes(fold(t)));
   const result = {
-    missing_identity: missingIdentity(text, profile),
+    missing_identity: upwork ? [profile.name].filter((v) => v && !text.includes(v)) : missingIdentity(text, profile),
+    ...(upwork ? { contact_leaked: contactIn(text, profile) } : {}),
     sections_in_order: !positions.includes(-1) && positions.every((p, i) => i === 0 || p > positions[i - 1]),
     unicode_date_dashes: [...text.matchAll(DATE_DASH)].map((m) => m[0]),
     terms_found: found,
     terms_missing: terms.filter((t) => !found.includes(t)),
     coverage_pct: terms.length ? Math.round((100 * found.length) / terms.length) : null,
   };
-  result.ok = !result.missing_identity.length && result.sections_in_order && !result.unicode_date_dashes.length;
+  result.ok = !result.missing_identity.length && !result.contact_leaked?.length && result.sections_in_order && !result.unicode_date_dashes.length;
   return result;
 }
+
+// Upwork bans contact details before a contract, in proposals and in attached files alike.
+const contactIn = (text, profile) => Object.values(profile.contact ?? {}).filter((v) => v && text.includes(v.replace(/^https?:\/\/(www\.)?/, '')));
 
 export function checkCover(text, profile) {
   const header = [profile.name, profile.contact?.email, profile.contact?.phone].filter(Boolean);
@@ -56,7 +61,7 @@ export function checkCover(text, profile) {
 }
 
 export function checkProposal(text, profile) {
-  const leaked = [profile.contact?.email, profile.contact?.phone].filter((v) => v && text.includes(v));
+  const leaked = contactIn(text, profile);
   const result = { contact_leaked: leaked, words: text.split(/\s+/).filter(Boolean).length, em_dashes: (text.match(/—/g) ?? []).length };
   result.ok = !leaked.length && result.words >= 100 && result.words <= 250 && result.em_dashes === 0;
   return result;
