@@ -18,7 +18,8 @@ const normalize = (s = '') => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 // Words every board sprinkles into locations; they say nothing about *which* place a posting is in.
 const GENERIC_PLACE = new Set(['city', 'metro', 'province', 'region', 'national', 'capital', 'ncr', 'of', 'the', 'and', 'area', 'district', 'philippines', 'indonesia', 'malaysia', 'singapore', 'ph', 'id', 'my', 'sg']);
-const placeWords = (loc) => new Set(normalize(loc).split(' ').filter((w) => w && !GENERIC_PLACE.has(w)));
+// "Metro Manila", "Metro Cebu": a region spanning several cities, so it can't tell two postings apart.
+const placeWords = (loc) => new Set(normalize(loc).replace(/\bmetro [a-z]+/g, ' ').split(' ').filter((w) => w && !GENERIC_PLACE.has(w)));
 
 /**
  * Could two locations be the same posting? Boards spell places differently ("Makati City" vs "Makati,

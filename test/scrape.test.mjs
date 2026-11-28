@@ -58,6 +58,9 @@ test('sameLocation ignores spelling differences but not different places', () =>
   assert.equal(sameLocation('Taguig', ''), true);
   assert.equal(sameLocation('Remote', 'Pasig'), true);
   assert.equal(sameLocation('Makati City', 'Cebu City'), false);
+  assert.equal(sameLocation('Taguig City, Metro Manila', 'Makati City, Metro Manila'), false, 'two cities in one metro area');
+  assert.equal(sameLocation('Makati, National Capital Region, Philippines', 'Makati City, Metro Manila'), true);
+  assert.equal(sameLocation('Metro Manila', 'Taguig City'), true, 'a region-only location could be any city in it');
   assert.equal(sameLocation('Metro Manila, Philippines', 'Philippines'), true);
 });
 
