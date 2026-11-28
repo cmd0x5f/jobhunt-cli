@@ -40,6 +40,9 @@ export function validate(config) {
     problems.push(`timezone "${config.timezone}" is not an IANA time zone (e.g. Asia/Manila, Europe/London)`);
   }
   if (!(config.max_age_days > 0)) problems.push('max_age_days must be a positive number');
+  if (config.seen_days != null && !(config.seen_days > (config.max_age_days ?? 0))) {
+    problems.push(`seen_days (${config.seen_days}) must be more than max_age_days, or old postings come back as new`);
+  }
   const sources = config.sources ?? {};
   const enabled = Object.entries(sources).filter(([, s]) => s?.enabled);
   if (!enabled.length) problems.push('enable at least one board under sources:');

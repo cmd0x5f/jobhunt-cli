@@ -16,15 +16,41 @@ export const SOURCES = { jobstreet, kalibrr, indeed, linkedin, upwork };
 
 const normalize = (s = '') => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-/** Same title + company on several boards → one job; the others' URLs go in `alsoOn`. */
+// Words every board sprinkles into locations; they say nothing about *which* place a posting is in.
+const GENERIC_PLACE = new Set(['city', 'metro', 'province', 'region', 'national', 'capital', 'ncr', 'of', 'the', 'and', 'area', 'district', 'philippines', 'indonesia', 'malaysia', 'singapore', 'ph', 'id', 'my', 'sg']);
+const placeWords = (loc) => new Set(normalize(loc).split(' ').filter((w) => w && !GENERIC_PLACE.has(w)));
+
+/**
+ * Could two locations be the same posting? Boards spell places differently ("Makati City" vs "Makati,
+ * Metro Manila"), so they match when either is blank or remote, or when they share a place name. Only
+ * two clearly different places ("Makati" vs "Cebu") keep same-titled jobs apart.
+ */
+export function sameLocation(a = '', b = '') {
+  if (/remote|anywhere|work from home|wfh/i.test(`${a} ${b}`)) return true;
+  const wa = placeWords(a);
+  const wb = placeWords(b);
+  if (!wa.size || !wb.size) return true;
+  return [...wa].some((w) => wb.has(w));
+}
+
+/**
+ * Same title + company (and a compatible location) on several boards → one job; the others' URLs go in
+ * `alsoOn`. A company hiring the same title in two cities stays two jobs.
+ */
 export function dedupe(jobs) {
   const byKey = new Map();
   for (const j of jobs) {
     const k = `${normalize(j.title)}|${normalize(j.company)}`;
-    if (byKey.has(k)) byKey.get(k).alsoOn.push(j.url);
-    else byKey.set(k, { ...j, alsoOn: [] });
+    const group = byKey.get(k) ?? [];
+    const match = group.find((g) => sameLocation(g.location, j.location));
+    if (match) {
+      if (j.url && j.url !== match.url && !match.alsoOn.includes(j.url)) match.alsoOn.push(j.url);
+    } else {
+      group.push({ ...j, alsoOn: [] });
+    }
+    byKey.set(k, group);
   }
-  return [...byKey.values()];
+  return [...byKey.values()].flat();
 }
 
 /** Drops already-reported postings and those matching search.exclude_title / exclude_location. */
@@ -43,7 +69,10 @@ export function filter(jobs, config, seen = {}, { includeSeen = false } = {}) {
   return { kept, counts };
 }
 
-const loadSeen = () => (existsSync(paths.seen) ? JSON.parse(readFileSync(paths.seen, 'utf8')) : {});
+const loadSeen = (file = paths.seen) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
+
+/** How long a posting stays in the seen-list (config `seen_days`, default 90). */
+export const seenDays = (config) => config.seen_days ?? 90;
 const firstLine = (e) => String(e.message || e).split('\n')[0].slice(0, 300);
 
 /** Scrapes every enabled board (or just `only`) and writes the day's raw file. Returns its path. */
@@ -88,13 +117,32 @@ export function scrape(config, { only = null, includeSeen = false } = {}) {
   return outFile;
 }
 
+/**
+ * Records `jobs`' keys in `seen`, dated `today` (the last day each was seen, so a board re-posting an old
+ * id keeps it remembered), and forgets entries not seen for `keepDays`, so the list doesn't grow forever.
+ * Mutates `seen`; returns how many were new, forgotten and remembered.
+ */
+export function updateSeen(seen, jobs, today, keepDays = 90) {
+  let marked = 0;
+  for (const j of jobs) {
+    if (!j.key) continue;
+    if (!seen[j.key]) marked++;
+    seen[j.key] = today;
+  }
+  let pruned = 0;
+  const cutoff = Date.parse(today) - keepDays * 86_400_000;
+  for (const [key, date] of Object.entries(seen)) {
+    if (Date.parse(date) < cutoff) { delete seen[key]; pruned++; }
+  }
+  return { marked, pruned, total: Object.keys(seen).length };
+}
+
 /** Records every job's key in `file` as already reported, so later runs skip it. */
-export function markSeen(file, config) {
+export function markSeen(file, config, seenFile = paths.seen) {
   const { jobs = [] } = JSON.parse(readFileSync(file, 'utf8'));
-  const seen = loadSeen();
-  const today = localDate(config.timezone);
-  for (const j of jobs) if (j.key && !seen[j.key]) seen[j.key] = today;
-  mkdirSync(dirname(paths.seen), { recursive: true });
-  writeFileSync(paths.seen, JSON.stringify(seen, null, 2));
-  return { marked: jobs.length, total: Object.keys(seen).length };
+  const seen = loadSeen(seenFile);
+  const counts = updateSeen(seen, jobs, localDate(config.timezone), seenDays(config));
+  mkdirSync(dirname(seenFile), { recursive: true });
+  writeFileSync(seenFile, JSON.stringify(seen, null, 2));
+  return counts;
 }

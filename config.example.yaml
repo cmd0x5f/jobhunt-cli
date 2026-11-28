@@ -8,6 +8,10 @@ timezone: Asia/Manila
 # Only postings this many days old or newer are kept.
 max_age_days: 3
 
+# Postings you've already been shown are forgotten once they go this many days without appearing, so the list
+# doesn't grow forever. Must be more than max_age_days.
+seen_days: 90
+
 # Job descriptions are cut to this length so a day's leads stay readable for Claude.
 description_chars: 3500
 
