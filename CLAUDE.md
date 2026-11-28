@@ -20,7 +20,8 @@ writes a tailored CV and cover letter (or Upwork proposal) for the best ones, an
 | `.claude/skills/tailor/SKILL.md` | how a CV, cover letter and proposal are written and checked | yes |
 
 Run the CLI as `node src/cli.mjs <command>` (`doctor`, `scrape`, `mark-seen`, `lead`, `render`, `sheet`,
-`check`, `preview`, `track`, `dashboard`). `node src/cli.mjs doctor` says what is missing.
+`check`, `preview`, `track`, `dashboard`). `node src/cli.mjs doctor` says what is missing; `node src/cli.mjs help`
+lists every command's options.
 
 ## Rules that always apply
 

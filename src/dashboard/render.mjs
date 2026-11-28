@@ -1,3 +1,5 @@
+import { STATUSES } from '../track.mjs';
+
 // Renders the dashboard model as one self-contained HTML file: no scripts from the internet, works offline,
 // light and dark mode, readable on a phone. Posting text is third-party data, so every value is escaped and
 // only http(s) links are kept.
@@ -32,7 +34,7 @@ function chart(days, today, minMatch) {
     return `<g><title>${esc(label)}</title>
       <rect x="${x}" y="${y(s.shortlisted)}" width="${bw - 4}" height="${H - pad - y(s.shortlisted)}" class="bar-all"/>
       <rect x="${x}" y="${y(s.strong)}" width="${bw - 4}" height="${H - pad - y(s.strong)}" class="bar-strong"/>
-      ${i % 5 === 4 || i === 29 ? `<text x="${x + (bw - 4) / 2}" y="${H - 6}" class="axis" text-anchor="middle">${esc(shortDate(s.date))}</text>` : ''}</g>`;
+      ${i % 5 === 4 || i === 29 ? `<text x="${i === 29 ? x + bw - 4 : x + (bw - 4) / 2}" y="${H - 6}" class="axis" text-anchor="${i === 29 ? 'end' : 'middle'}">${esc(shortDate(s.date))}</text>` : ''}</g>`;
   }).join('');
   const total = days.reduce((a, d) => a + d.shortlisted, 0), strong = days.reduce((a, d) => a + d.strong, 0);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Last 30 days: ${total} leads shortlisted, ${strong} of them at ${minMatch}% or more`)}">
@@ -55,7 +57,7 @@ function leadsTable(model) {
 }
 
 function pipeline(model) {
-  const order = ['drafted', 'applied', 'screening', 'interview', 'offer', 'accepted', 'rejected', 'withdrawn', 'ghosted'];
+  const order = STATUSES;
   const max = Math.max(1, ...order.map((s) => model.pipeline[s] ?? 0));
   const rows = order.filter((s) => model.pipeline[s] || ['drafted', 'applied', 'interview', 'offer'].includes(s)).map((s) => `
     <div class="pipe-row"><span class="pipe-label">${s}</span><span class="pipe-track"><span class="pipe-bar status-${s}" style="width:${(100 * (model.pipeline[s] ?? 0)) / max}%"></span></span><span class="num">${model.pipeline[s] ?? 0}</span></div>`).join('');

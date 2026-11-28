@@ -17,6 +17,24 @@ const site = (cfg) => {
   return s;
 };
 
+/** One posting from JobStreet's search API → a job (see docs/adding-a-board.md). */
+export const toJob = (j, host) => ({
+  key: `jobstreet:${j.id}`,
+  source: 'JobStreet',
+  id: j.id,
+  title: j.title,
+  company: j.companyName || j.advertiser?.description || '',
+  location: (j.locations || []).map((l) => l.label).join('; '),
+  setup: j.workArrangements?.displayText || '',
+  type: (j.workTypes || []).join(', '),
+  salary: j.salaryLabel || '',
+  postedAt: j.listingDate,
+  posted: j.listingDateDisplay,
+  url: `https://${host}/job/${j.id}`,
+  teaser: j.teaser || '',
+  description: '',
+});
+
 export default {
   name: 'JobStreet',
 
@@ -27,25 +45,7 @@ export default {
       for (const kw of cfg.keywords) {
         const q = new URLSearchParams({ siteKey, sourcesystem: 'houston', page: '1', keywords: kw, daterange: String(maxAgeDays), sortmode: 'ListedDate', pageSize: '50', locale });
         const res = evalJson('jh-jobstreet', `fetch('/api/jobsearch/v5/search?${q}').then(r=>r.json()).then(j=>JSON.stringify(j.data||[]))`);
-        for (const j of res) {
-          if (byId.has(j.id)) continue;
-          byId.set(j.id, {
-            key: `jobstreet:${j.id}`,
-            source: 'JobStreet',
-            id: j.id,
-            title: j.title,
-            company: j.companyName || j.advertiser?.description || '',
-            location: (j.locations || []).map((l) => l.label).join('; '),
-            setup: j.workArrangements?.displayText || '',
-            type: (j.workTypes || []).join(', '),
-            salary: j.salaryLabel || '',
-            postedAt: j.listingDate,
-            posted: j.listingDateDisplay,
-            url: `https://${host}/job/${j.id}`,
-            teaser: j.teaser || '',
-            description: '',
-          });
-        }
+        for (const j of res) if (!byId.has(j.id)) byId.set(j.id, toJob(j, host));
         sleep(800);
       }
       return [...byId.values()];

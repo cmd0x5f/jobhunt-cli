@@ -55,6 +55,7 @@ test('render escapes posting text and drops non-http links', () => {
   assert.ok(html.includes('&lt;script&gt;'));
   assert.ok(!html.includes('javascript:'));
   assert.ok(html.includes('href="https://beta.example/jobs/1"'));
+  assert.match(html, /text-anchor="end">21 Nov<\/text>/, "today's chart label is right-aligned so it isn't cut off");
 });
 
 test('render handles a brand-new install with no data', () => {

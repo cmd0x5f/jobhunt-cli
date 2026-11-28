@@ -5,6 +5,29 @@
 
 import { evalJson, opencli, sleep, withSession } from '../browser.mjs';
 
+/** One job tile read from the search page → a job, or null when it is older than `maxAgeDays`. */
+export function toJob(r, { maxAgeDays, ageDays, chars }) {
+  const posted = (r.posted || '').split('·')[0].replace(/^Posted\s*/, '').trim();
+  const age = ageDays(posted);
+  if (age != null && age > maxAgeDays) return null;
+  return {
+    key: `upwork:${r.uid}`,
+    source: 'Upwork',
+    id: r.uid,
+    title: r.title,
+    company: `Upwork client${r.clientLocation ? ` (${r.clientLocation})` : ''}`,
+    location: 'Remote',
+    setup: 'Remote',
+    type: [r.jobType, r.duration].filter(Boolean).join(' · '),
+    salary: [r.jobType, r.budget].filter(Boolean).join(' '),
+    postedAt: '',
+    posted,
+    url: r.url,
+    description: (r.description || '').slice(0, chars),
+    upwork: { experience: r.experience, proposals: r.proposals, paymentVerified: r.paymentVerified, clientSpent: (r.spent || '').replace(/\s*spent$/, ' spent'), skills: r.skills || [] },
+  };
+}
+
 export default {
   name: 'Upwork',
 
@@ -42,25 +65,8 @@ export default {
       }
       for (const r of tiles) {
         if (!r.uid || byId.has(r.uid)) continue;
-        const posted = r.posted.split('·')[0].replace(/^Posted\s*/, '').trim();
-        const age = ageDays(posted);
-        if (age != null && age > maxAgeDays) continue;
-        byId.set(r.uid, {
-          key: `upwork:${r.uid}`,
-          source: 'Upwork',
-          id: r.uid,
-          title: r.title,
-          company: `Upwork client${r.clientLocation ? ` (${r.clientLocation})` : ''}`,
-          location: 'Remote',
-          setup: 'Remote',
-          type: [r.jobType, r.duration].filter(Boolean).join(' · '),
-          salary: [r.jobType, r.budget].filter(Boolean).join(' '),
-          postedAt: '',
-          posted,
-          url: r.url,
-          description: r.description.slice(0, chars),
-          upwork: { experience: r.experience, proposals: r.proposals, paymentVerified: r.paymentVerified, clientSpent: r.spent.replace(/spent$/, ' spent'), skills: r.skills },
-        });
+        const job = toJob(r, { maxAgeDays, ageDays, chars });
+        if (job) byId.set(r.uid, job);
       }
       sleep(1500);
     }

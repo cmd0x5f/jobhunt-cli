@@ -1,38 +1,44 @@
 #!/usr/bin/env node
 // jobhunt-cli command line. Claude Code's /hunt, /apply and /setup call these; you can too.
-//
-//   jobhunt doctor                       check that everything the daily run needs is in place
-//   jobhunt scrape [--only <board>] [--include-seen]
-//                                        collect fresh postings → data/leads/raw-YYYY-MM-DD.json
-//   jobhunt mark-seen <raw.json>         don't report these postings again
-//   jobhunt lead <url|key>               print one scraped posting (for /apply)
-//   jobhunt render <documents.json> [--out <dir>]
-//                                        write tailored CVs, cover letters and proposals as .docx
-//   jobhunt sheet <scored.json> [--out <file.xlsx>]
-//                                        write the day's leads spreadsheet
-//   jobhunt check <cv.docx> [--terms <term>...] | --cover <letter.docx> | --proposal <proposal.docx>
-//                                        ATS and format checks; exits 1 when a hard check fails
-//   jobhunt preview <file.docx> --out <dir>
-//                                        render page 1 as an image for the one-page check
-//   jobhunt track <url|key|company> <status> [--company --position --url --source --match --note]
-//   jobhunt track --list                 tracked applications (data/applications.json)
-//   jobhunt dashboard                    write data/dashboard.html (and a copy in the delivery folder)
+// `jobhunt help` (or `jobhunt <command> --help`) prints the usage below.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadConfig, outputDir, paths } from './config.mjs';
 import { localDate } from './dates.mjs';
 import { checkCover, checkCv, checkProposal, docxText } from './render/check.mjs';
 import { renderDocuments } from './render/docx.mjs';
 import { writeSheet } from './render/sheet.mjs';
 import { markSeen, scrape, SOURCES } from './scrape.mjs';
+import { which } from './which.mjs';
 import * as tracker from './track.mjs';
 import { buildModel } from './dashboard/model.mjs';
 import { renderDashboard } from './dashboard/render.mjs';
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
-const has = (cmd) => { try { execFileSync('which', [cmd], { stdio: 'ignore' }); return true; } catch { return false; } };
+const has = (cmd) => which(cmd) != null;
+
+// One entry per command: [arguments, what it does]. `help` prints these.
+export const USAGE = {
+  doctor: ['', 'check that everything the daily run needs is in place'],
+  scrape: ['[--only <board>] [--include-seen]', 'collect fresh postings → data/leads/raw-YYYY-MM-DD.json'],
+  'mark-seen': ['<raw.json>', "don't report these postings again (forgets ones unseen for seen_days)"],
+  lead: ['<url|key>', 'print one scraped posting (for /apply)'],
+  render: ['<documents.json> [--out <dir>]', 'write tailored CVs, cover letters and proposals as .docx'],
+  sheet: ['<scored.json> [--out <file.xlsx>]', "write the day's leads spreadsheet"],
+  check: ['<cv.docx> [--terms <term>...] | --cover <letter.docx> | --proposal <proposal.docx>', 'ATS and format checks; exits 1 when a hard check fails'],
+  preview: ['<file.docx> --out <dir>', 'render page 1 as an image for the one-page check'],
+  track: ['<url|key|company> <status> [--company --position --url --source --match --note] | --list', 'record or list applications (data/applications.json)'],
+  dashboard: ['', 'write data/dashboard.html (and a copy in the delivery folder)'],
+};
+
+export function helpText(only) {
+  const line = (name) => `  jobhunt ${name}${USAGE[name][0] ? ` ${USAGE[name][0]}` : ''}\n      ${USAGE[name][1]}`;
+  if (only) return `Usage:\n${line(only)}`;
+  return `jobhunt: a job search that runs on your machine.\n\nCommands:\n${Object.keys(USAGE).map(line).join('\n')}\n\n  jobhunt help [command]    this text, or one command's usage\n  jobhunt --version         the installed version\n\nIn Claude Code, /setup, /hunt, /apply and /track drive these for you.`;
+}
 
 const [cmd, ...args] = process.argv.slice(2);
 const flag = (name) => {
@@ -47,8 +53,8 @@ const commands = {
 
   'mark-seen'() {
     if (!args[0]) throw new Error('Usage: jobhunt mark-seen <data/leads/raw-YYYY-MM-DD.json>');
-    const { marked, total } = markSeen(args[0], loadConfig());
-    console.log(`Marked ${marked} postings as seen (${total} total).`);
+    const { marked, pruned, total } = markSeen(args[0], loadConfig());
+    console.log(`Marked ${marked} new postings as seen${pruned ? `, forgot ${pruned} older than seen_days` : ''} (${total} remembered).`);
   },
 
   lead() {
@@ -167,13 +173,29 @@ const commands = {
   },
 };
 
-if (!commands[cmd]) {
-  console.error(`Unknown command "${cmd ?? ''}". Commands: ${Object.keys(commands).join(', ')}`);
-  process.exit(1);
-}
-try {
+async function main() {
+  if (!cmd || ['help', '--help', '-h'].includes(cmd)) {
+    const topic = cmd ? args[0] : undefined;
+    if (topic && !USAGE[topic]) throw new Error(`No command "${topic}". Run: jobhunt help`);
+    return console.log(helpText(topic));
+  }
+  if (cmd === '--version' || cmd === '-v') {
+    return console.log(readJson(new URL('../package.json', import.meta.url)).version);
+  }
+  if (!commands[cmd]) {
+    console.error(`Unknown command "${cmd}".\n\n${helpText()}`);
+    process.exit(1);
+  }
+  if (args.includes('--help') || args.includes('-h')) return console.log(helpText(cmd));
   await commands[cmd]();
-} catch (e) {
-  console.error(`✗ ${e.message}`);
-  process.exit(1);
+}
+
+// Run only when executed directly, so tests can import USAGE and helpText.
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
+  try {
+    await main();
+  } catch (e) {
+    console.error(`✗ ${e.message}`);
+    process.exit(1);
+  }
 }

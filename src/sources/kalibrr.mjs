@@ -2,6 +2,30 @@
 
 import { HTML_TO_TEXT, evalJson, sleep, withSession } from '../browser.mjs';
 
+/**
+ * One row from the in-page search mapping → a job, or null when it is in another country or older than
+ * `cutoff`.
+ */
+export function toJob(x, { country, cutoff, chars }) {
+  if (x.country && x.country !== country) return null;
+  if (new Date(x.activated) < cutoff) return null;
+  return {
+    key: `kalibrr:${x.id}`,
+    source: 'Kalibrr',
+    id: String(x.id),
+    title: x.name,
+    company: x.company,
+    location: [x.city, x.region].filter(Boolean).join(', '),
+    setup: x.wfh ? 'Remote' : x.hybrid ? 'Hybrid' : 'On-site',
+    type: x.tenure || '',
+    salary: x.salary,
+    postedAt: x.activated,
+    posted: '',
+    url: `https://www.kalibrr.com/c/${x.companyCode}/jobs/${x.id}/${x.slug}`,
+    description: (x.description || '').slice(0, chars),
+  };
+}
+
 export default {
   name: 'Kalibrr',
 
@@ -22,23 +46,8 @@ export default {
           }))))`);
         for (const x of res) {
           if (byId.has(x.id)) continue;
-          if (x.country && x.country !== country) continue;
-          if (new Date(x.activated) < cutoff) continue;
-          byId.set(x.id, {
-            key: `kalibrr:${x.id}`,
-            source: 'Kalibrr',
-            id: String(x.id),
-            title: x.name,
-            company: x.company,
-            location: [x.city, x.region].filter(Boolean).join(', '),
-            setup: x.wfh ? 'Remote' : x.hybrid ? 'Hybrid' : 'On-site',
-            type: x.tenure || '',
-            salary: x.salary,
-            postedAt: x.activated,
-            posted: '',
-            url: `https://www.kalibrr.com/c/${x.companyCode}/jobs/${x.id}/${x.slug}`,
-            description: x.description.slice(0, chars),
-          });
+          const job = toJob(x, { country, cutoff, chars });
+          if (job) byId.set(x.id, job);
         }
         sleep(800);
       }

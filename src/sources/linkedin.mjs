@@ -18,6 +18,31 @@ function linkedinCall(args) {
   }
 }
 
+/** One row from opencli's `linkedin search` → a job, or null when it has no URL or is too old to tell or keep. */
+export function toJob(r, { maxAgeDays, ageDays }) {
+  const url = (r.url || '').split('?')[0];
+  if (!url) return null;
+  const age = ageDays(r.listed);
+  if (age == null || age > maxAgeDays) return null;
+  const loc = r.location || '';
+  const id = url.match(/(\d{6,})/)?.[1] || url;
+  return {
+    key: `linkedin:${id}`,
+    source: 'LinkedIn',
+    id,
+    title: r.title,
+    company: r.company || '',
+    location: loc,
+    setup: /remote/i.test(loc) ? 'Remote' : /hybrid/i.test(loc) ? 'Hybrid' : /on-?site/i.test(loc) ? 'On-site' : '',
+    type: '',
+    salary: r.salary || '',
+    postedAt: /^\d{4}-\d{2}-\d{2}/.test(r.listed || '') ? r.listed : '',
+    posted: r.listed || '',
+    url,
+    description: '',
+  };
+}
+
 export default {
   name: 'LinkedIn',
 
@@ -36,26 +61,8 @@ export default {
         continue;
       }
       for (const r of rows) {
-        const url = (r.url || '').split('?')[0];
-        if (!url || byUrl.has(url)) continue;
-        const age = ageDays(r.listed);
-        if (age == null || age > maxAgeDays) continue;
-        const loc = r.location || '';
-        byUrl.set(url, {
-          key: `linkedin:${url.match(/(\d{6,})/)?.[1] || url}`,
-          source: 'LinkedIn',
-          id: url.match(/(\d{6,})/)?.[1] || url,
-          title: r.title,
-          company: r.company || '',
-          location: loc,
-          setup: /remote/i.test(loc) ? 'Remote' : /hybrid/i.test(loc) ? 'Hybrid' : /on-?site/i.test(loc) ? 'On-site' : '',
-          type: '',
-          salary: r.salary || '',
-          postedAt: /^\d{4}-\d{2}-\d{2}/.test(r.listed || '') ? r.listed : '',
-          posted: r.listed || '',
-          url,
-          description: '',
-        });
+        const job = toJob(r, { maxAgeDays, ageDays });
+        if (job && !byUrl.has(job.url)) byUrl.set(job.url, job);
       }
     }
     if (failures.length === cfg.keywords.length) throw new Error(failures[0]);
