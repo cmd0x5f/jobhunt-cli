@@ -9,7 +9,7 @@ import { toJob as indeed } from '../src/sources/indeed.mjs';
 import { toJob as jobstreet } from '../src/sources/jobstreet.mjs';
 import { toJob as kalibrr } from '../src/sources/kalibrr.mjs';
 import { toJob as linkedin } from '../src/sources/linkedin.mjs';
-import { toJob as upwork } from '../src/sources/upwork.mjs';
+import { searchUrl, toJob as upwork } from '../src/sources/upwork.mjs';
 
 const now = new Date('2026-11-21T02:00:00Z');
 const age = (t) => ageDays(t, 'Asia/Manila', now);
@@ -91,4 +91,13 @@ test('Upwork: tile → gig with client details, old gigs dropped', () => {
   assert.equal(upwork({ ...tile, spent: '$10K+spent' }, ctx).upwork.clientSpent, '$10K+ spent');
   assert.deepEqual(job.upwork.skills, ['React', 'Next.js']);
   assert.equal(upwork({ ...tile, posted: 'Posted 2 weeks ago' }, ctx), null);
+});
+
+test('Upwork: searches verified clients only unless turned off, and marks their gigs verified', () => {
+  assert.match(searchUrl('react next', {}), /[?&]payment_verified=1(&|$)/);
+  assert.match(searchUrl('react next', {}), /q=react\+next/);
+  assert.doesNotMatch(searchUrl('react', { verified_only: false }), /payment_verified/);
+  const ctx = { maxAgeDays: 3, ageDays: age, chars: 100 };
+  assert.equal(upwork({ uid: '1', posted: '2 hours ago' }, { ...ctx, verifiedOnly: true }).upwork.paymentVerified, true);
+  assert.equal(upwork({ uid: '1', posted: '2 hours ago' }, ctx).upwork.paymentVerified, false);
 });

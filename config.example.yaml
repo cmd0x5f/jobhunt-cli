@@ -51,6 +51,7 @@ sources:
   upwork:
     enabled: false    # freelance / part-time gigs; needs an Upwork login in Chrome
     keywords: [react, next.js]
+    verified_only: true   # only clients with a verified payment method (Upwork's own filter)
 
 # The Match % rubric Claude applies to every lead. Weights must add up to 100.
 scoring:

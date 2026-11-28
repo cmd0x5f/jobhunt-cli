@@ -5,8 +5,17 @@
 
 import { evalJson, opencli, sleep, withSession } from '../browser.mjs';
 
+/**
+ * The search page for `kw`. Upwork's tiles stopped showing client details (late 2026), so whether a client's
+ * payment is verified can't be read per gig; instead the search asks Upwork for verified clients only
+ * (its own "Payment verified" filter), unless `verified_only: false` in config.
+ */
+export const searchUrl = (kw, cfg = {}) => `https://www.upwork.com/nx/search/jobs/?${new URLSearchParams({
+  q: kw, sort: 'recency', per_page: '50', ...(cfg.verified_only !== false ? { payment_verified: '1' } : {}),
+})}`;
+
 /** One job tile read from the search page → a job, or null when it is older than `maxAgeDays`. */
-export function toJob(r, { maxAgeDays, ageDays, chars }) {
+export function toJob(r, { maxAgeDays, ageDays, chars, verifiedOnly = false }) {
   const posted = (r.posted || '').split('·')[0].replace(/^Posted\s*/, '').trim();
   const age = ageDays(posted);
   if (age != null && age > maxAgeDays) return null;
@@ -24,7 +33,7 @@ export function toJob(r, { maxAgeDays, ageDays, chars }) {
     posted,
     url: r.url,
     description: (r.description || '').slice(0, chars),
-    upwork: { experience: r.experience, proposals: r.proposals, paymentVerified: r.paymentVerified, clientSpent: (r.spent || '').replace(/\s*spent$/, ' spent'), skills: r.skills || [] },
+    upwork: { experience: r.experience, proposals: r.proposals, paymentVerified: verifiedOnly || !!r.paymentVerified, clientSpent: (r.spent || '').replace(/\s*spent$/, ' spent'), skills: r.skills || [] },
   };
 }
 
@@ -35,7 +44,7 @@ export default {
     const byId = new Map();
     const failures = [];
     for (const kw of cfg.keywords) {
-      const url = `https://www.upwork.com/nx/search/jobs/?${new URLSearchParams({ q: kw, sort: 'recency', per_page: '50' })}`;
+      const url = searchUrl(kw, cfg);
       let tiles;
       try {
         tiles = withSession('jh-upwork', url, () => {
@@ -65,7 +74,7 @@ export default {
       }
       for (const r of tiles) {
         if (!r.uid || byId.has(r.uid)) continue;
-        const job = toJob(r, { maxAgeDays, ageDays, chars });
+        const job = toJob(r, { maxAgeDays, ageDays, chars, verifiedOnly: cfg.verified_only !== false });
         if (job) byId.set(r.uid, job);
       }
       sleep(1500);
