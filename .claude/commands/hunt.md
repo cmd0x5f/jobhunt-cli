@@ -20,7 +20,7 @@ Run `node src/cli.mjs scrape` as a **background** command (it takes 5-15 minutes
 limit) and wait for it. It prints the raw file's path (`data/leads/raw-YYYY-MM-DD.json`) and, on stderr, a
 status per board. The file has `sources` (per board: ok, found, error, detailsError), `counts`, and `jobs`
 (key, source, title, company, location, setup, type, salary, postedAt, posted, url, description, alsoOn; Upwork
-jobs also carry `upwork`). It holds only postings from the last `max_age_days` days that weren't reported on
+jobs also carry `upwork`, and JobStreet jobs `salaryHidden`: the figure behind a salary the employer hid). It holds only postings from the last `max_age_days` days that weren't reported on
 earlier days.
 
 A board failure is normal. If one fails, retry just that board once:
@@ -47,7 +47,8 @@ Write `data/leads/scored-YYYY-MM-DD.json`: `{"runDate", "notes": [...], "jobs": 
 - `key`, `position`, `company`, `location`, `source`, `url` (from the raw file)
 - `setup`: exactly WFH, Hybrid or Onsite; `type`: exactly Full-time, Part-time or Contract (Upwork hourly gigs
   under 30 hrs/week or with no stated workload are Part-time)
-- `salary`: normalised to `scoring.currency` per month with the original in brackets, or "Not listed"
+- `salary`: normalised to `scoring.currency` per month with the original in brackets, or "Not listed". When
+  `salary` is blank but `salaryHidden` is set, write "Not listed (hidden: <salaryHidden>)" and score it as "Not listed"
 - `posted`: "Today", "2 days ago", ...
 - `summary`: 1-2 sentences in your own words; `requirements`: short semicolon list of must-haves
 - `match`: 0-100 from `scoring.weights` (stack overlap, seniority fit for the profile's years, domain fit with

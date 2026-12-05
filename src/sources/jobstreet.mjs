@@ -20,6 +20,14 @@ if(!k)throw new Error('no search results on '+location.href+' ('+document.title+
 const r=(x)=>x&&x.__ref?d[x.__ref]:x;
 return JSON.stringify(q[k].results.jobs.map(j=>({...j,location:r(j.location),workArrangements:(j.workArrangements||[]).map(r)})))})()`;
 
+// The figure behind a salary the employer chose to hide, e.g. "PHP 19,000 (monthly)"; '' when shown or absent.
+const hiddenSalary = (j) => {
+  const s = j.salary;
+  if (!j.cjs?.salary?.hideSalary || !s?.min) return '';
+  const range = [s.min, s.max].filter((n, i) => n && (i === 0 || n !== s.min)).map((n) => n.toLocaleString('en-US')).join(' – ');
+  return `${s.currency ?? ''} ${range}${s.period ? ` (${s.period})` : ''}`.trim();
+};
+
 // Apollo stores fields queried with arguments under keys like 'label({"locale":"en-PH"})'.
 const arg = (o, name) => Object.entries(o || {}).find(([k]) => k === name || k.startsWith(`${name}(`))?.[1];
 
@@ -34,6 +42,7 @@ export const toJob = (j, host) => ({
   setup: (j.workArrangements || []).map((w) => w?.label?.text).filter(Boolean).join(', '),
   type: (j.cjs?.workTypes || []).map((w) => arg(w, 'name')).filter(Boolean).join(', '),
   salary: j.cjs?.salary?.hideSalary ? '' : j.cjs?.salary?.displayValue || '',
+  salaryHidden: hiddenSalary(j), // never the advertised salary: the posting doesn't show it
   postedAt: j.listedAt?.dateTimeUtc,
   posted: arg(j.listedAt, 'label'),
   url: `https://${host}/job/${j.id}`,

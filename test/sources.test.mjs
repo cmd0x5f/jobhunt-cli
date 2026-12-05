@@ -44,8 +44,12 @@ test('JobStreet: rendered search result → job', () => {
   assert.equal(job.posted, '1d ago');
   assert.equal(job.url, 'https://ph.jobstreet.com/job/88001');
   assert.equal(job.teaser, 'Build our checkout');
-  // A salary the employer hid stays hidden, even though the page data carries it.
-  assert.equal(jobstreet({ ...row, cjs: { salary: { ...salary, hideSalary: true } } }, 'ph.jobstreet.com').salary, '');
+  assert.equal(job.salaryHidden, '');
+  // A salary the employer hid is kept apart from `salary`, which stays blank.
+  const hidden = jobstreet({ ...row, cjs: { salary: { ...salary, hideSalary: true } }, salary: { period: 'monthly', min: 19000, max: 19000, currency: 'PHP' } }, 'ph.jobstreet.com');
+  assert.equal(hidden.salary, '');
+  assert.equal(hidden.salaryHidden, 'PHP 19,000 (monthly)');
+  assert.equal(jobstreet({ ...row, cjs: { salary: { hideSalary: true } }, salary: { period: 'monthly', min: 60000, max: 80000, currency: 'PHP' } }, 'ph.jobstreet.com').salaryHidden, 'PHP 60,000 – 80,000 (monthly)');
   assert.equal(jobstreet({ id: '1', organisation: { name: 'Direct Co' } }, 'my.jobstreet.com').company, 'Direct Co');
 });
 
