@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseJson } from '../src/browser.mjs';
+import { envelopeData, parseJson } from '../src/browser.mjs';
 import { validate } from '../src/config.mjs';
 import { ageDays, localDate } from '../src/dates.mjs';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -92,6 +92,12 @@ test('filter drops seen postings and excluded titles/locations', () => {
 test('parseJson ignores the update notice opencli prints after the result', () => {
   assert.deepEqual(parseJson('[\n {"a": 1}\n]\n\n  Update available: v1.8.8 → v2.0.2\n  Run: npm install -g x'), [{ a: 1 }]);
   assert.deepEqual(parseJson('{"ok":true}'), { ok: true });
+});
+
+test('envelopeData returns opencli\'s data and turns a failed envelope into an error', () => {
+  assert.deepEqual(envelopeData('{"ok":true,"data":[{"a":1}]}\n\n  Extension update available'), [{ a: 1 }]);
+  assert.equal(envelopeData('{"ok":true,"data":"\\"Example\\""}'), '"Example"');
+  assert.throws(() => envelopeData('{"ok":false,"error":{"code":"AUTH_REQUIRED","message":"Sign in","exitCode":1}}'), /^Error: AUTH_REQUIRED: Sign in$/);
 });
 
 test('filter reports already-seen postings that turned up again', () => {

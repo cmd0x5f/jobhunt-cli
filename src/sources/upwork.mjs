@@ -49,7 +49,7 @@ export default {
       try {
         tiles = withSession('jh-upwork', url, () => {
           try {
-            opencli(['browser', 'jh-upwork', 'wait', 'selector', '[data-test="JobTile"]']);
+            opencli(['browser', 'wait', 'selector', '[data-test="JobTile"]', '--session', 'jh-upwork']);
           } catch {
             const href = evalJson('jh-upwork', 'JSON.stringify(location.href)');
             if (/login|signup/.test(href)) throw new Error('Not signed in to Upwork in Chrome');

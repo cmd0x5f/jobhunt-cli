@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { opencli } from './browser.mjs';
 import { loadConfig, outputDir, paths } from './config.mjs';
 import { localDate } from './dates.mjs';
 import { checkCover, checkCv, checkProposal, docxText } from './render/check.mjs';
@@ -156,8 +157,7 @@ const commands = {
     check('profile/work-log.md (optional evidence)', () => (existsSync(paths.workLog) ? 'found' : 'not found (CVs will use cv.json only)'));
     check('opencli', () => execFileSync('opencli', ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());
     check('Chrome extension (Browser Bridge)', () => {
-      const out = execFileSync('opencli', ['doctor'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      if (!/Extension: connected/.test(out)) throw new Error('not connected — install the OpenCLI extension in Chrome and keep Chrome open');
+      if (!opencli(['doctor'], { timeout: 30_000 })?.extensionConnected) throw new Error('not connected — install the OpenCLI extension in Chrome and keep Chrome open');
       return 'connected';
     });
     if (config) {

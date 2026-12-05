@@ -34,7 +34,7 @@ export default {
     for (const kw of cfg.keywords) {
       const url = `https://${host}/jobs?${new URLSearchParams({ q: kw, l: cfg.location ?? '', fromage: String(maxAgeDays), sort: 'date' })}`;
       const cards = withSession('jh-indeed', url, () => {
-        try { opencli(['browser', 'jh-indeed', 'wait', 'selector', '.job_seen_beacon']); } catch { return []; }
+        try { opencli(['browser', 'wait', 'selector', '.job_seen_beacon', '--session', 'jh-indeed']); } catch { return []; }
         return evalJson('jh-indeed', `JSON.stringify([...document.querySelectorAll('.job_seen_beacon')].filter(c=>c.offsetParent).map(c=>{
           const a=c.querySelector('a[data-jk]');
           return {jk:a?.dataset.jk, title:c.querySelector('a[data-jk] span[title]')?.getAttribute('title')||a?.innerText,

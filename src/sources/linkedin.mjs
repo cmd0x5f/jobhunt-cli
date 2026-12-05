@@ -2,14 +2,14 @@
 // directly, because opencli's `linkedin job-detail` can't parse LinkedIn's current (obfuscated) markup.
 // Needs a LinkedIn login in Chrome.
 
-import { evalJson, opencli, parseJson, sleep, withSession } from '../browser.mjs';
+import { evalJson, opencli, sleep, withSession } from '../browser.mjs';
 
 // The first LinkedIn call after the adapter has been idle often fails with
 // "Pre-navigation ... Navigation rejected" and succeeds on retry, so retry a few times.
 function linkedinCall(args) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return parseJson(opencli(['linkedin', ...args, '-f', 'json'], { timeout: 240_000 }));
+      return opencli(['linkedin', ...args, '-f', 'json'], { timeout: 240_000 });
     } catch (e) {
       if (/AUTH_REQUIRED/.test(e.message)) throw new Error('Not signed in to LinkedIn in Chrome');
       if (attempt === 3) throw e;
@@ -78,8 +78,8 @@ export default {
     withSession('jh-linkedin', 'https://www.linkedin.com/jobs/', () => {
       for (const j of jobs) {
         try {
-          opencli(['browser', 'jh-linkedin', 'open', j.url]);
-          opencli(['browser', 'jh-linkedin', 'wait', 'text', 'About the job']);
+          opencli(['browser', 'open', j.url, '--session', 'jh-linkedin']);
+          opencli(['browser', 'wait', 'text', 'About the job', '--session', 'jh-linkedin']);
           const d = evalJson('jh-linkedin', `(()=>{
             const h=[...document.querySelectorAll('h1,h2,h3,span,div,p')].find(e=>/^about the job$/i.test(e.innerText?.trim()));
             let box=h; while(box && box.innerText.length<300) box=box.parentElement;

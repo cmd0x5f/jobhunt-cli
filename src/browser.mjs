@@ -4,9 +4,11 @@
 
 import { execFileSync } from 'node:child_process';
 
+/** Runs opencli and returns the `data` of its JSON envelope; a `{ok:false}` envelope becomes an Error. */
 export function opencli(args, { timeout = 180_000 } = {}) {
+  let out;
   try {
-    return execFileSync('opencli', args, {
+    out = execFileSync('opencli', args, {
       encoding: 'utf8',
       timeout,
       maxBuffer: 64 * 1024 * 1024,
@@ -15,12 +17,18 @@ export function opencli(args, { timeout = 180_000 } = {}) {
     });
   } catch (e) {
     if (e.code === 'ENOENT') throw new Error('opencli is not installed. Run: npm install -g @jackwener/opencli');
-    // opencli prints a YAML error envelope ("code: ...", "message: ...") — surface that, not the argv.
-    const out = `${e.stdout || ''}\n${e.stderr || ''}`;
-    const code = out.match(/^\s*code:\s*(.+)$/m)?.[1];
-    const message = out.match(/^\s*message:\s*'?(.+?)'?$/m)?.[1] || out.match(/✖\s*(.+)/)?.[1] || e.message;
-    throw new Error(code ? `${code}: ${message}` : message);
+    // A failed command still prints its envelope on stdout; without one (a timeout, a crash) say what happened.
+    if (!e.stdout?.trim()) throw new Error(e.stderr?.trim().split('\n')[0] || e.message);
+    out = e.stdout;
   }
+  return envelopeData(out);
+}
+
+/** The `data` of opencli's `{ok, data}` / `{ok:false, error:{code, message}}` output. */
+export function envelopeData(out) {
+  const res = parseJson(out);
+  if (res?.ok === false) throw new Error(`${res.error?.code ?? 'ERROR'}: ${res.error?.message ?? 'opencli command failed'}`);
+  return res.data;
 }
 
 /** JSON from opencli's stdout, ignoring the "Update available" notice it can print after the result. */
@@ -34,15 +42,15 @@ export function parseJson(out) {
 }
 
 /** Runs `js` in the page; `js` must evaluate to a JSON string (or a promise of one). */
-export const evalJson = (session, js) => parseJson(opencli(['browser', session, 'eval', js]));
+export const evalJson = (session, js) => JSON.parse(opencli(['browser', 'eval', js, '--session', session]));
 
 /** Opens `startUrl` in a background tab named `session`, runs `fn`, and always releases the tab. */
 export function withSession(session, startUrl, fn) {
-  opencli(['browser', session, 'open', startUrl, '--window', 'background']);
+  opencli(['browser', 'open', startUrl, '--session', session, '--window', 'background']);
   try {
     return fn();
   } finally {
-    try { opencli(['browser', session, 'close'], { timeout: 30_000 }); } catch {}
+    try { opencli(['browser', 'close', '--session', session], { timeout: 30_000 }); } catch {}
   }
 }
 

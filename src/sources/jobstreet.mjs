@@ -51,7 +51,7 @@ export default {
       for (const kw of cfg.keywords) {
         // shortcut: first results page only (30 newest); add &page=2 if a keyword often has more new ones a day.
         const q = new URLSearchParams({ keywords: kw, daterange: String(maxAgeDays), sortmode: 'ListedDate' });
-        opencli(['browser', 'jh-jobstreet', 'open', `https://${host}/jobs?${q}`, '--window', 'background']);
+        opencli(['browser', 'open', `https://${host}/jobs?${q}`, '--session', 'jh-jobstreet', '--window', 'background']);
         for (const j of evalJson('jh-jobstreet', READ_RESULTS)) if (!byId.has(j.id)) byId.set(j.id, toJob(j, host));
         sleep(800);
       }
