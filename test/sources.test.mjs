@@ -24,20 +24,29 @@ test('every board module has a name and a search function', () => {
   }
 });
 
-test('JobStreet: API result → job', () => {
-  const job = jobstreet({
-    id: '88001', title: 'Frontend Developer', advertiser: { description: 'Acme Pay' },
-    locations: [{ label: 'Makati City' }, { label: 'Metro Manila' }], workArrangements: { displayText: 'Hybrid' },
-    workTypes: ['Full time'], salaryLabel: '₱80,000 – ₱100,000 per month', listingDate: '2026-11-20T03:00:00Z',
-    listingDateDisplay: '1d ago', teaser: 'Build our checkout',
-  }, 'ph.jobstreet.com');
+test('JobStreet: rendered search result → job', () => {
+  const salary = { hideSalary: false, displayValue: '₱80,000 – ₱100,000 per month' };
+  const row = {
+    id: '88001', title: 'Frontend Developer', abstract: 'Build our checkout', advertiser: { name: 'Acme Pay' },
+    location: { displayName: { text: 'Makati City, Metro Manila' } }, workArrangements: [{ label: { text: 'Hybrid' } }],
+    cjs: { workTypes: [{ 'name({"locale":"en-PH"})': 'Full time' }], salary },
+    listedAt: { dateTimeUtc: '2026-11-20T03:00:00Z', 'label({"context":"JOB_POSTED","length":"SHORT"})': '1d ago' },
+  };
+  const job = jobstreet(row, 'ph.jobstreet.com');
   hasContract(job);
   assert.equal(job.key, 'jobstreet:88001');
   assert.equal(job.company, 'Acme Pay');
-  assert.equal(job.location, 'Makati City; Metro Manila');
+  assert.equal(job.location, 'Makati City, Metro Manila');
+  assert.equal(job.setup, 'Hybrid');
+  assert.equal(job.type, 'Full time');
+  assert.equal(job.salary, '₱80,000 – ₱100,000 per month');
+  assert.equal(job.postedAt, '2026-11-20T03:00:00Z');
+  assert.equal(job.posted, '1d ago');
   assert.equal(job.url, 'https://ph.jobstreet.com/job/88001');
   assert.equal(job.teaser, 'Build our checkout');
-  assert.equal(jobstreet({ id: '1', companyName: 'Direct Co' }, 'my.jobstreet.com').company, 'Direct Co');
+  // A salary the employer hid stays hidden, even though the page data carries it.
+  assert.equal(jobstreet({ ...row, cjs: { salary: { ...salary, hideSalary: true } } }, 'ph.jobstreet.com').salary, '');
+  assert.equal(jobstreet({ id: '1', organisation: { name: 'Direct Co' } }, 'my.jobstreet.com').company, 'Direct Co');
 });
 
 test('Kalibrr: keeps fresh postings in the configured country', () => {

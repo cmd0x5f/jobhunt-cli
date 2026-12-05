@@ -77,7 +77,7 @@ hiring the same title in two different cities stays two leads.
 
 | Board | Config key | Login needed | Notes |
 |---|---|---|---|
-| JobStreet | `jobstreet` | no | Sites `ph` (tested), `my`, `sg`, `id` (same API, not yet tested live) |
+| JobStreet | `jobstreet` | no | Sites `ph` (tested), `my`, `sg`, `id` (same site layout, not yet tested live) |
 | Kalibrr | `kalibrr` | no | Philippines and Indonesia |
 | Indeed | `indeed` | no | Any country subdomain. Search cards only: posting pages sit behind a human check this tool doesn't bypass |
 | LinkedIn | `linkedin` | yes | Any location |

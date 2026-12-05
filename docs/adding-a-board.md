@@ -40,7 +40,7 @@ Use `src/browser.mjs`:
 - `withSession(name, url, fn)` opens a background tab on the board and always closes it.
 - `evalJson(name, js)` runs JavaScript in that tab; it must return a JSON string. Running `fetch()` from inside
   the tab calls the board's own API with the user's session, which is usually the most reliable route (see
-  `jobstreet.mjs` and `kalibrr.mjs`). Reading the rendered page works too (see `upwork.mjs`, `indeed.mjs`).
+  `kalibrr.mjs`). Reading the rendered page works too (see `jobstreet.mjs`, `upwork.mjs`, `indeed.mjs`).
 - `opencli(['browser', name, 'wait', 'selector', '...'])` waits for content.
 - `sleep(ms)` between requests: be gentle, one user's normal browsing pace.
 
